@@ -51,12 +51,32 @@ export function applySwaps(node: Text, swaps: Swap[]): void {
     el.lang = swap.lang;
     if (swap.entry.reading) el.dataset.reading = swap.entry.reading;
     el.tabIndex = 0;
+    el.setAttribute('aria-haspopup', 'dialog');
     if (swap.learning) el.dataset.state = 'learning';
     parts.append(el);
     cursor = swap.end;
   }
   parts.append(text.slice(cursor));
   node.replaceWith(parts);
+}
+
+/** Activate a focused swapped word with Enter or Space, without triggering a link or page scroll. */
+export function listenForKeyboardActivation(
+  root: Document,
+  onOpen: (el: HTMLElement) => void
+): () => void {
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const el = target.closest<HTMLElement>(`.${SWAP_CLASS}`);
+    if (!(el instanceof HTMLElement)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onOpen(el);
+  };
+  root.addEventListener('keydown', onKeydown, true);
+  return () => root.removeEventListener('keydown', onKeydown, true);
 }
 
 /** Puts the page's own words back, for every swapped word or only those with `source`. */
