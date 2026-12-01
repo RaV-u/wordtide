@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { applySwaps, readableTextNodes, restore, SWAP_CLASS } from '../src/lib/dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { applySwaps, listenForKeyboardActivation, readableTextNodes, restore, SWAP_CLASS } from '../src/lib/dom';
 import { PACKS } from '../src/lib/pack';
 import { createPlanner } from '../src/lib/swap';
 
@@ -21,6 +21,28 @@ describe('swapping a page', () => {
     expect(el.textContent).toBe('casa');
     expect(el.title).toBe('house');
     expect(document.body.textContent).toBe('The casa was quiet.');
+  });
+
+  it('advertises the card and opens it from Enter or Space without following a link', () => {
+    document.body.innerHTML = '<p><a href="/next">house</a></p>';
+    swapPage();
+    const word = document.querySelector<HTMLElement>(`.\${SWAP_CLASS}`)!;
+    expect(word.getAttribute('aria-haspopup')).toBe('dialog');
+
+    const open = vi.fn();
+    const stopListening = listenForKeyboardActivation(document, open);
+    try {
+      word.focus();
+      for (const key of ['Enter', ' ']) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        word.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(open).toHaveBeenLastCalledWith(word);
+      }
+      expect(open).toHaveBeenCalledTimes(2);
+    } finally {
+      stopListening();
+    }
   });
 
   it('leaves code, form fields, editors, scripts and styles untouched', () => {
