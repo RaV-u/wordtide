@@ -64,6 +64,34 @@ describe('word card', () => {
     expect(dialog.hidden).toBe(true);
   });
 
+  it('focuses the first action, names the dialog, and restores focus on Escape', () => {
+    const card = createCard(async () => {});
+    const wordEl = swapSingleWord('en-es', 'house');
+    wordEl.focus();
+
+    card.show(wordEl);
+    const host = document.querySelector('wordtide-card')!;
+    const root = host.shadowRoot!;
+    const dialog = root.querySelector<HTMLElement>('.card')!;
+    const known = root.querySelector<HTMLButtonElement>('button.known')!;
+
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-label')).toBe('Wordtide word details');
+    expect(root.activeElement).toBe(known);
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    known.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(dialog.hidden).toBe(true);
+    expect(document.activeElement).toBe(wordEl);
+  });
+
   it('reports contains true only for the card host element', () => {
     const card = createCard(async () => {});
     const wordEl = swapSingleWord('en-es', 'house');
