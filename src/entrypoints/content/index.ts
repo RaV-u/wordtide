@@ -1,7 +1,7 @@
 import './style.css';
 import { browser } from 'wxt/browser';
 import { defineContentScript } from 'wxt/utils/define-content-script';
-import { SWAP_CLASS, applySwaps, readableTextNodes, restore } from '@/lib/dom';
+import { SWAP_CLASS, applySwaps, listenForKeyboardActivation, readableTextNodes, restore } from '@/lib/dom';
 import { createLive } from '@/lib/live';
 import { PACKS, type PackId } from '@/lib/pack';
 import { isSiteDisabled } from '@/lib/sites';
@@ -76,6 +76,8 @@ export default defineContentScript({
       shown = { ...shown, [source]: state };
       await markWord(source, state);
     });
+
+    listenForKeyboardActivation(document, (el) => card.show(el));
 
     document.addEventListener('click', (event) => {
       const el = (event.target as Element | null)?.closest?.(`.${SWAP_CLASS}`);
