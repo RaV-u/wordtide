@@ -13,7 +13,7 @@ const CSS = `
   button.known { background: #0f766e; border-color: #0f766e; color: #fff; }
 `;
 
-/** The small card under a clicked word: what it means, and buttons to mark it. */
+/** The small card under a clicked or keyboard-activated word, with buttons to mark it. */
 export function createCard(onMark: (el: HTMLElement, state: WordState) => Promise<void>) {
   const host = document.createElement('wordtide-card');
   const root = host.attachShadow({ mode: 'open' });
@@ -31,14 +31,22 @@ export function createCard(onMark: (el: HTMLElement, state: WordState) => Promis
   card.append(target, reading, original, row);
   card.hidden = true;
   card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-label', 'Wordtide word details');
   root.append(style, card);
   let current: HTMLElement | null = null;
+
+  root.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    hide(true);
+  });
 
   for (const state of ['known', 'learning'] as const) {
     buttons[state].addEventListener('click', async () => {
       if (!current) return;
       const el = current;
-      hide();
+      hide(true);
       await onMark(el, state);
     });
   }
@@ -56,11 +64,14 @@ export function createCard(onMark: (el: HTMLElement, state: WordState) => Promis
     card.style.left = `${box.left + window.scrollX}px`;
     card.style.top = `${box.bottom + window.scrollY + 6}px`;
     card.hidden = false;
+    buttons.known.focus();
   }
 
-  function hide() {
+  function hide(restoreFocus = false) {
+    const previous = current;
     card.hidden = true;
     current = null;
+    if (restoreFocus && previous?.isConnected) previous.focus();
   }
 
   return { show, hide, contains: (node: EventTarget | null) => node === host };
